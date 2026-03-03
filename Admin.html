@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h2>Admin Panel</h2>
+<div id="usersList"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDT6DCFy9xL7ZOHYfWYdhaUnpLdOK5SH-Y",
+  authDomain: "ff-tunamatch77.firebaseapp.com",
+  projectId: "ff-tunamatch77",
+  storageBucket: "ff-tunamatch77.firebasestorage.app",
+  messagingSenderId: "316937178015",
+  appId: "1:316937178015:web:8a856ba9f1ae582c69cbaa"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN_EMAIL = "ankushsharma3504@gmail.com";
+
+onAuthStateChanged(auth, (user) => {
+  if (!user || user.email !== ADMIN_EMAIL) {
+    window.location.href = "index.html";
+  }
+});
+
+const usersRef = collection(db, "users");
+
+onSnapshot(usersRef, (snapshot) => {
+  const list = document.getElementById("usersList");
+  list.innerHTML = "";
+
+  snapshot.forEach((docSnap) => {
+    const data = docSnap.data();
+
+    list.innerHTML += `
+      <div style="border:1px solid white; padding:10px; margin:10px;">
+        <p>Email: ${data.email}</p>
+        <p>UID: ${data.gameUID}</p>
+        <p>Match: ${data.matchType}</p>
+        <p>Status: ${data.status}</p>
+        <input placeholder="Room ID" id="roomId-${docSnap.id}">
+        <input placeholder="Room Pass" id="roomPass-${docSnap.id}">
+        <button onclick="approveUser('${docSnap.id}')">Approve</button>
+      </div>
+    `;
+  });
+});
+
+window.approveUser = async function(userId) {
+  const roomId = document.getElementById("roomId-" + userId).value;
+  const roomPass = document.getElementById("roomPass-" + userId).value;
+
+  await updateDoc(doc(db, "users", userId), {
+    status: "Approved",
+    roomId: roomId,
+    roomPass: roomPass
+  });
+
+  alert("User Approved");
+};
+</script>
+
+</body>
+</html>
